@@ -1,8 +1,11 @@
 ﻿using LIb.Core.Common;
+using LIb.Core.Extensions;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Linq.Dynamic.Core;
+using System.Linq.Expressions;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -17,23 +20,43 @@ namespace Lib.Data.Repository
             _context = context;
         }
 
-        public async Task<IEnumerable<TEntity>> GetAllAsync()
+        public async Task<IEnumerable<TEntity>> GetAllAsync(QueryParameters parameters = null)
         {
             var query = _context.Set<TEntity>().AsQueryable();
 
-            var propIsDeleted = typeof(TEntity).GetProperty("IsDeleted");
-
-            if (propIsDeleted != null)
+            if (parameters == null)
             {
-                query = query.Where(e =>
-                    EF.Property<bool>(e, "IsDeleted") == false
-                );
+                var propIsDeleted = typeof(TEntity).GetProperty("IsDeleted");
+
+                if (propIsDeleted != null)
+                {
+                    query = query.Where(e =>
+                        EF.Property<bool>(e, "IsDeleted") == false
+                    );
+                }
+            }
+            else
+            {
+                query = query.Take(parameters.PageSize);
+                query = query.Skip((parameters.PageNumber - 1) * parameters.PageSize);
+                if (!string.IsNullOrWhiteSpace(parameters.OrderBy))
+                {
+                    var propertyInfo = typeof(TEntity).GetProperty(parameters.OrderBy);
+
+                    if (propertyInfo != null)
+                    {
+                        var parameter = Expression.Parameter(typeof(TEntity), "x");
+                        var property = Expression.Property(parameter, propertyInfo);
+                        var lambda = Expression.Lambda(property, parameter);
+
+                        query = query.OrderBy(parameters.Desc ? $"{parameters.OrderBy} desc" : parameters.OrderBy);
+                    }
+                }
+
             }
 
             return await query.ToListAsync();
         }
-
-
         public async Task<TEntity?> GetByIdAsync(int id)
         {
             return await _context.Set<TEntity>().FindAsync(id);
@@ -57,8 +80,6 @@ namespace Lib.Data.Repository
 
             await _context.SaveChangesAsync();
         }
-
-
 
         public async Task DeleteAsync(int id)
         {

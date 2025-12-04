@@ -1,6 +1,7 @@
 using Scalar.AspNetCore;
 using Lib.Data;
 using Lib.Server;
+using Microsoft.AspNetCore.Builder;
 
 
 var builder = WebApplication.CreateBuilder(args);

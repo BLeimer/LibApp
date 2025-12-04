@@ -2,6 +2,7 @@
 using Lib.Server.Dtos;
 using LIb.Core.Common;
 using LIb.Core.Entities;
+using LIb.Core.Extensions;
 using LIb.Core.Interfaces;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -22,10 +23,10 @@ namespace Lib.Server.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetAll([FromQuery]QueryParameters parameters)
         {
 
-            var item = await _service.GetAllAsync();
+            var item = await _service.GetAllAsync(parameters);
 
             var result = _mapper.Map<List<AuthorDtoResponse>>(item);
 

@@ -1,9 +1,12 @@
 ﻿using AutoMapper;
+using Lib.Data;
 using Lib.Server.Dtos;
 using LIb.Core.Common;
 using LIb.Core.Entities;
+using LIb.Core.Extensions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System.Threading.Tasks;
 
 namespace Lib.Server.Controllers
 {
@@ -13,20 +16,22 @@ namespace Lib.Server.Controllers
     {
         private readonly IRepository<Book> _service;
         private readonly IMapper _mapper;
+        private readonly AppDbContext _context;
 
-        public BookController(IRepository<Book> service, IMapper mapper)
+        public BookController(IRepository<Book> service, IMapper mapper, AppDbContext context)
         {
             _service = service;
             _mapper = mapper;
+            _context = context;
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetAll([FromQuery]QueryParameters parameters)
         {
-            var item = await _service.GetAllAsync();
+            var item = await _service.GetAllAsync(parameters);
 
             var result = _mapper.Map<List<BookDtoResponse>>(item);
-
+            
             return Ok(result);
         }
 
@@ -77,6 +82,26 @@ namespace Lib.Server.Controllers
             await _service.DeleteAsync(id);
 
             return Ok("Eliminado correctamente");
+        }
+
+        [HttpGet("buscar")]
+        public async Task<IActionResult> GetBook(string? name, int? year)
+        {
+            var resultados = _context.Books.AsQueryable();
+
+            if (!string.IsNullOrEmpty(name))
+            {
+                resultados = resultados.Where(p => p.Title.Contains(name));
+            }
+
+            if (year.HasValue) 
+            {
+                resultados = resultados.Where(p => p.Year.Equals(year));
+            }
+
+            var result = _mapper.Map<List<BookDtoResponse>>(resultados);
+
+            return Ok(resultados.ToList());
         }
     }
 }
